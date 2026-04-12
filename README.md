@@ -4,11 +4,9 @@ A lightweight MCP server that gives **Claude Code** and **Claude Desktop** share
 
 Every turn-summary is appended to the project's `CLAUDE.md` — Claude Code auto-loads it, and Claude Desktop can read it via the same MCP server. Each client can only write to its own section; both can read the whole file.
 
-# Video Demo
+## Video Demo
 
-
-
-
+https://www.loom.com/share/4cfc5e534ad14e539844a4acdf99910c
 
 ## How it works
 
