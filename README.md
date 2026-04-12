@@ -1,11 +1,8 @@
 # handoff
 
-An MCP server that gives **Claude Code** and **Claude Desktop** a shared memory
-of your conversations inside a project. Every turn-summary is appended to the
-project's `CLAUDE.md` — Claude Code auto-loads `CLAUDE.md`, and Claude Desktop
-can read it via the same MCP server.
+A lightweight MCP server that gives **Claude Code** and **Claude Desktop** shared conversation memory via a project's `CLAUDE.md`.
 
-Each client can only write to its own section; both can read the whole file.
+Every turn-summary is appended to the project's `CLAUDE.md` — Claude Code auto-loads it, and Claude Desktop can read it via the same MCP server. Each client can only write to its own section; both can read the whole file.
 
 ## How it works
 
@@ -43,7 +40,8 @@ preserved untouched on every write.
 ## Install
 
 ```bash
-cd /Users/yashvardhan/Personal_Projects/handoff
+git clone https://github.com/yash2002vardhan/handoff.git
+cd handoff
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
@@ -62,28 +60,26 @@ by hand.
 ## Wiring it into Claude Code
 
 Create `.mcp.json` in the root of whichever project you want shared-memory on.
-Use an **absolute path** for `PROJECT_PATH` — this removes any ambiguity about
-what cwd the client launches the server with, and makes the config
-self-documenting:
+Use **absolute paths** — this removes any ambiguity about what cwd the client
+launches the server with:
 
 ```json
 {
   "mcpServers": {
     "handoff": {
-      "command": "/Users/yashvardhan/Personal_Projects/handoff/.venv/bin/python",
-      "args": ["/Users/yashvardhan/Personal_Projects/handoff/server.py"],
+      "command": "/absolute/path/to/handoff/.venv/bin/python",
+      "args": ["/absolute/path/to/handoff/server.py"],
       "env": {
-        "PROJECT_PATH": "/Users/yashvardhan/Personal_Projects/myapp"
+        "PROJECT_PATH": "/absolute/path/to/your/project"
       }
     }
   }
 }
 ```
 
-Replace `/Users/yashvardhan/Personal_Projects/myapp` with the absolute path of
-whichever project you're wiring shared memory into. The downside vs. `"."` is
-that `.mcp.json` is no longer portable across machines or between projects —
-you'll edit `PROJECT_PATH` per project. The upside is zero surprises.
+Replace the paths with your actual absolute paths. The downside vs. `"."` is
+that `.mcp.json` is no longer portable across machines — you'll edit
+`PROJECT_PATH` per project. The upside is zero surprises.
 
 ## Wiring it into Claude Desktop
 
@@ -94,10 +90,10 @@ one entry **per project** you want shared memory on:
 {
   "mcpServers": {
     "handoff-myapp": {
-      "command": "/Users/yashvardhan/Personal_Projects/handoff/.venv/bin/python",
-      "args": ["/Users/yashvardhan/Personal_Projects/handoff/server.py"],
+      "command": "/absolute/path/to/handoff/.venv/bin/python",
+      "args": ["/absolute/path/to/handoff/server.py"],
       "env": {
-        "PROJECT_PATH": "/Users/yashvardhan/Personal_Projects/myapp"
+        "PROJECT_PATH": "/absolute/path/to/your/project"
       }
     }
   }
