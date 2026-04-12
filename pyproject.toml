@@ -1,0 +1,15 @@
+[project]
+name = "handoff"
+version = "0.1.0"
+description = "MCP server that gives Claude Code and Claude Desktop shared conversation memory via a project's CLAUDE.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.2.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["server"]
