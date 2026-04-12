@@ -4,6 +4,12 @@ A lightweight MCP server that gives **Claude Code** and **Claude Desktop** share
 
 Every turn-summary is appended to the project's `CLAUDE.md` — Claude Code auto-loads it, and Claude Desktop can read it via the same MCP server. Each client can only write to its own section; both can read the whole file.
 
+# Video Demo
+
+
+
+
+
 ## How it works
 
 The server maintains a fenced block inside `CLAUDE.md`:
