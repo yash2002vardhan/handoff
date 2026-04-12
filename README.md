@@ -126,9 +126,20 @@ fence:
   the MCP tools.
 ```
 
-Claude Code auto-loads `CLAUDE.md`, so Claude Code picks this up for free. For
-Claude Desktop, paste the same block into the first message of a new chat (or
-into a Project's custom instructions).
+Claude Code auto-loads `CLAUDE.md`, so Claude Code picks this up for free.
+
+### Claude Desktop
+
+Claude Desktop doesn't auto-load `CLAUDE.md`, so you need to explicitly
+instruct it. Paste this into the **Project's custom instructions** (or the
+first message of a new chat):
+
+```
+On every new message, first fetch context using list_entries(), then after
+every response log/update/delete the conversation using the provided tool(s)
+(log_turn, update_entry, delete_entry — whichever is appropriate). Always use
+platform="claude_app". Do this automatically without being asked.
+```
 
 Best-effort compliance. For deterministic logging on the Claude Code side, you
 can wire a `Stop` hook in `~/.claude/settings.json` to call `log_turn` via a
