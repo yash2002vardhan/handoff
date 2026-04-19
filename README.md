@@ -148,3 +148,96 @@ platform="claude_app". Do this automatically without being asked.
 Best-effort compliance. For deterministic logging on the Claude Code side, you
 can wire a `Stop` hook in `~/.claude/settings.json` to call `log_turn` via a
 shell script — out of scope for this README.
+
+## Multi-user mode (HTTP transport, multiple humans)
+
+`server.py` partitions by **platform** (Claude Code vs. Claude Desktop) and
+runs over stdio, so each client launches its own local process. That's the
+right shape for one person using two Claude clients on one machine.
+
+For a **team** (multiple humans sharing one `CLAUDE.md`, e.g. during a
+hackathon), use `server_multiuser.py` instead. It:
+
+- partitions by `user_id` (a plain string per person) instead of platform,
+- speaks either stdio or **streamable-http**,
+- gates HTTP access with a bearer token,
+- is designed to be exposed via ngrok so teammates can connect to a single
+  host machine that owns the shared `CLAUDE.md`.
+
+### Tools exposed (multi-user)
+
+| Tool | What it does |
+|---|---|
+| `log_turn(user_id, summary)` | Append a new entry tagged with `user_id`. Returns the entry id. |
+| `list_entries(user_id=None)` | Read all entries, or filter by `user_id`. |
+| `update_entry(user_id, entry_id, new_summary)` | Edit one of your own entries. Fails if the entry is owned by someone else. |
+| `delete_entry(user_id, entry_id)` | Delete one of your own entries. Fails if the entry is owned by someone else. |
+
+`user_id` must match `^[a-zA-Z0-9_-]{1,32}$`. Ownership is trust-based: the
+server believes whatever `user_id` the caller passes, just like the single-user
+variant trusts the `platform` string. The bearer token is what keeps strangers
+off the server; pick a long random value and share it only with your team.
+
+### Host side: running the server
+
+```bash
+PROJECT_PATH=/absolute/path/to/shared/project \
+TRANSPORT=http \
+AUTH_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))') \
+HOST=127.0.0.1 \
+PORT=8000 \
+.venv/bin/python server_multiuser.py
+```
+
+Defaults: `HOST=0.0.0.0`, `PORT=8000`. The MCP endpoint is `/mcp`.
+
+Then expose it with ngrok:
+
+```bash
+ngrok http 8000
+```
+
+Give teammates the resulting `https://<subdomain>.ngrok-free.app/mcp` URL and
+the `AUTH_TOKEN`. Note: free ngrok URLs rotate every session — use a reserved
+domain if you want a stable URL.
+
+### Client side: wiring it into Claude Code
+
+In the target project's `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "handoff": {
+      "type": "http",
+      "url": "https://<your-subdomain>.ngrok-free.app/mcp",
+      "headers": {
+        "Authorization": "Bearer <AUTH_TOKEN the host shared with you>"
+      }
+    }
+  }
+}
+```
+
+Each teammate picks their own `user_id` (e.g. `alice`, `bob`) and passes it on
+every tool call. Drop this block in the shared `CLAUDE.md` so both Claudes
+know the protocol:
+
+```markdown
+## Handoff protocol (multi-user)
+
+- Identify yourself as `user_id="<your-handle>"` (e.g. `alice`, `bob`) on every tool call.
+- At the start of a new conversation, call `list_entries()` to load prior context from all teammates.
+- At the end of every response, call `log_turn(user_id=..., summary=...)` with a one-line summary.
+- Use `update_entry` / `delete_entry` only for entries you own.
+```
+
+### Env vars (multi-user)
+
+| Var | Required | Default | Notes |
+|---|---|---|---|
+| `PROJECT_PATH` | yes | — | Absolute path to the project whose `CLAUDE.md` is shared. |
+| `TRANSPORT` | no | `stdio` | Set to `http` for the team setup. |
+| `AUTH_TOKEN` | yes (if `TRANSPORT=http`) | — | Shared bearer token. |
+| `HOST` | no | `0.0.0.0` | Bind address. |
+| `PORT` | no | `8000` | Listen port. |
